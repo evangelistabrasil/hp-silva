@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>HP Silva — mini</title>
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:600;src:url(fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:500;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
+:root{--t-bg:#0f1a24;--t-fg:#f2f6f8;--t-ac:#ff5a36}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--t-bg);color:var(--t-fg);font-family:"Space Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 12px 10px;-webkit-app-region:drag;user-select:none;cursor:move;border:1px solid color-mix(in srgb,var(--t-fg) 18%,transparent)}
+#t{font-weight:600;font-size:min(22.5vw,56vh);line-height:1;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#t.over{color:var(--t-ac)}
+.bar{height:6px;border-radius:6px;background:color-mix(in srgb,var(--t-fg) 15%,transparent);overflow:hidden;flex:none}
+#b{height:100%;width:100%;background:var(--t-ac);border-radius:6px;transition:width .25s linear}
+.r{display:flex;gap:6px;justify-content:center;flex:none}
+button{-webkit-app-region:no-drag;font:500 13px "Space Grotesk",sans-serif;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;background:color-mix(in srgb,var(--t-fg) 14%,transparent);color:var(--t-fg)}
+button:hover{filter:brightness(1.2)}
+#pp{background:var(--t-ac);color:var(--t-bg);min-width:84px;font-weight:600}
+.top{position:absolute;top:4px;right:4px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+body:hover .top{opacity:1}
+.top button{padding:2px 8px;font-size:12px}
+.done{animation:flash .9s 4}
+@keyframes flash{50%{background:var(--t-ac);color:var(--t-bg)}}
+@media(max-height:118px){.r{display:none}}
+@media(max-height:92px){.bar{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <button id="back" title="Voltar para a janela completa">Abrir</button>
+</div>
+<div id="t">--:--:--</div>
+<div class="bar"><div id="b"></div></div>
+<div class="r">
+  <button data-c="-60">−1 min</button>
+  <button id="pp" data-c="toggle">Iniciar</button>
+  <button data-c="60">+1 min</button>
+  <button data-c="reset">Reiniciar</button>
+</div>
+<script>
+{
+  const t = document.getElementById('t'), b = document.getElementById('b'), pp = document.getElementById('pp');
+  let last = '';
+  hp.onState(s => {
+    t.textContent = s.txt;
+    t.className = s.neg ? 'over' : '';
+    b.style.width = (s.p * 100).toFixed(1) + '%';
+    pp.textContent = s.label;
+    const r = document.documentElement.style;
+    r.setProperty('--t-bg', s.bg); r.setProperty('--t-fg', s.fg); r.setProperty('--t-ac', s.ac);
+    if (s.state === 'done' && last !== 'done') { document.body.classList.remove('done'); void document.body.offsetWidth; document.body.classList.add('done'); }
+    if (s.state !== 'done') document.body.classList.remove('done');
+    last = s.state;
+  });
+  document.querySelectorAll('[data-c]').forEach(el => el.addEventListener('click', () => hp.cmd(el.dataset.c)));
+  document.getElementById('back').addEventListener('click', () => hp.closeMini());
+  t.addEventListener('dblclick', () => hp.closeMini());
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ') { e.preventDefault(); hp.cmd('toggle'); }
+    else if (e.key === 'Escape') hp.closeMini();
+  });
+  hp.cmd('sync');
+}
+</script>
+</body>
+</html>
