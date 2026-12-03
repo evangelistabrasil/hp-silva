@@ -138,6 +138,18 @@ public final class Timer {
     }
 
     /** Agenda (ou cancela) o alarme do sistema e mostra a contagem na notificação. */
+    /** Força reagendar na próxima sincronização (por exemplo, depois que o usuário der a permissão). */
+    public static void resync(Context c) {
+        lastSched = "";
+        sync(c);
+    }
+
+    public static boolean precisaPermissaoAlarme(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        AlarmManager am = (AlarmManager) c.getApplicationContext().getSystemService(Context.ALARM_SERVICE);
+        return !am.canScheduleExactAlarms();
+    }
+
     public static void sync(Context c) {
         String chave = state + ":" + endAt + ":" + sound;
         if (chave.equals(lastSched)) return;
@@ -148,8 +160,11 @@ public final class Timer {
         PendingIntent pi = alarmIntent(app);
         am.cancel(pi);
         if ("running".equals(state)) {
+            // Exato se o usuário permitiu "Alarmes e lembretes"; senão, aproximado (pode atrasar em repouso).
+            boolean exato = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
             try {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi);
+                if (exato) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi);
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi);
             } catch (SecurityException e) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAt, pi);
             }

@@ -2,6 +2,8 @@ package com.evangelistapsilva.hpsilva;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -127,6 +129,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Na primeira contagem, explica e abre "Alarmes e lembretes" para o alarme tocar na hora exata. */
+    private void pedirPermissaoAlarme() {
+        if (Build.VERSION.SDK_INT < 31 || !Timer.precisaPermissaoAlarme(this)) return;
+        SharedPreferences sp = getSharedPreferences("config", MODE_PRIVATE);
+        if (sp.getBoolean("perguntou_alarme", false)) return;
+        sp.edit().putBoolean("perguntou_alarme", true).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("Alarme na hora exata")
+                .setMessage("Para o alarme tocar exatamente quando o tempo acabar, mesmo com o app fechado, "
+                        + "permita \"Alarmes e lembretes\" para o HP Silva. Sem isso o alarme ainda toca, "
+                        + "mas pode atrasar alguns minutos com o celular em repouso.")
+                .setPositiveButton("Permitir", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) {
+                    }
+                })
+                .setNegativeButton("Agora não", null)
+                .show();
+    }
+
     /** Manda o estado atual do cronômetro para a página (depois de mexer pela janelinha ou pelo alarme). */
     public static void pushState() {
         MainActivity a = current.get();
@@ -158,6 +182,7 @@ public class MainActivity extends Activity {
             pushState();
             web.resumeTimers();
         }
+        Timer.resync(this); // reagenda o alarme caso a permissão tenha mudado
         if (pendingMini) {
             pendingMini = false;
             if (canOverlay()) openMini();
@@ -186,7 +211,9 @@ public class MainActivity extends Activity {
         public void state(String json) {
             runOnUiThread(() -> {
                 Timer.fromJson(MainActivity.this, json);
-                keepScreenOn("running".equals(Timer.state));
+                boolean rodando = "running".equals(Timer.state);
+                keepScreenOn(rodando);
+                if (rodando) pedirPermissaoAlarme();
             });
         }
 

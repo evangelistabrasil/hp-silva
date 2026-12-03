@@ -5,9 +5,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- janelinha mini por cima dos outros apps -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- alarme na hora exata em que o cronômetro termina (app de timer) -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- alarme na hora exata em que o cronômetro termina (o usuário permite em "Alarmes e lembretes") -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="true"
