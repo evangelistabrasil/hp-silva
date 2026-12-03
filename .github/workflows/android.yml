@@ -1,8 +1,8 @@
-# Compila o HP Silva para Android.
+# Compila o Cronômetro HPS para Android.
 #  - push na main: gera o APK e o .aab (ficam em Actions › Artifacts)
 #  - tag v*: também publica uma Release com o APK
 # Baixar o .aab da Play Store:  gh run download -R evangelistabrasil/hp-silva -n loja-android -D ~/hp-silva-loja
-name: Construir HP Silva (Android)
+name: Construir Cronômetro HPS (Android)
 
 on:
   push:
@@ -87,4 +87,4 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" HP-Silva.apk --title "HP Silva $GITHUB_REF_NAME" --notes "Instale o HP-Silva.apk no Android." || gh release upload "$GITHUB_REF_NAME" HP-Silva.apk --clobber
+        run: gh release create "$GITHUB_REF_NAME" HP-Silva.apk --title "Cronômetro HPS $GITHUB_REF_NAME" --notes "Instale o HP-Silva.apk no Android." || gh release upload "$GITHUB_REF_NAME" HP-Silva.apk --clobber

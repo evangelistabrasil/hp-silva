@@ -218,7 +218,7 @@ public final class Timer {
         String fim = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date(endAt));
         Notification.Builder b = builder(c, CH_RUN)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("HP Silva — contando")
+                .setContentTitle("Cronômetro HPS — contando")
                 .setContentText("Termina às " + fim)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -238,7 +238,7 @@ public final class Timer {
         Notification.Builder b = builder(c, CH_ALARM)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Tempo esgotado")
-                .setContentText("Toque para abrir o HP Silva")
+                .setContentText("Toque para abrir o Cronômetro HPS")
                 .setPriority(Notification.PRIORITY_MAX)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setAutoCancel(true)

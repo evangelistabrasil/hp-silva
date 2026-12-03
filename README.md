@@ -1,4 +1,4 @@
-# HP Silva
+# Cronômetro HPS (antes HP Silva)
 
 Cronômetro regressivo com janelinha mini sempre por cima, alarme na hora exata e cores ajustáveis.
 

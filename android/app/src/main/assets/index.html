@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HP Silva</title>
+<title>Cronômetro HPS</title>
 <style>
 @font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(fonts/space-grotesk-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
@@ -91,7 +91,7 @@ kbd{font:500 13px Inter,sans-serif;border:1px solid var(--line);border-bottom-wi
 </head>
 <body>
 <div class="wrap">
-  <h1>HP Silva</h1>
+  <h1>Cronômetro HPS</h1>
   <p class="sub">Use as setas em cada casa para ajustar o tempo a qualquer momento — inclusive com a contagem rodando.</p>
 
   <section class="stage" id="stage" aria-label="Visor do cronômetro">
@@ -223,7 +223,7 @@ function render(force){
     $('hh').textContent = pad(h); $('mm').textContent = pad(m); $('ss').textContent = pad(s);
     $('sign').textContent = neg ? '−' : '';
     stage.classList.toggle('over', neg);
-    document.title = state === 'idle' ? 'HP Silva' : (state === 'done' && !neg ? 'Tempo esgotado' : txt);
+    document.title = state === 'idle' ? 'Cronômetro HPS' : (state === 'done' && !neg ? 'Tempo esgotado' : txt);
   }
   const p = state === 'done' ? 0 : total > 0 ? Math.max(0, Math.min(1, ms/total)) : 0;
   $('bar').style.width = (p*100).toFixed(2) + '%';
@@ -268,7 +268,7 @@ async function openFloat(){
     try {
       pipWin = await documentPictureInPicture.requestWindow({width: 340, height: 150});
       const d = pipWin.document;
-      d.head.innerHTML = `<title>HP Silva</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap">
+      d.head.innerHTML = `<title>Cronômetro HPS</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap">
       <style>*{box-sizing:border-box}html,body{margin:0;height:100%}
       body{background:var(--t-bg);color:var(--t-fg);font-family:"Space Grotesk",sans-serif;display:flex;flex-direction:column;justify-content:center;padding:8px 12px;gap:6px}
       #t{font-weight:600;font-size:min(23vw,58vh);line-height:1;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}

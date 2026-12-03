@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
             return;
         }
         pendingMini = true;
-        Toast.makeText(this, "Ative \"Sobrepor a outros apps\" para o HP Silva e volte.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Ative \"Sobrepor a outros apps\" para o Cronômetro HPS e volte.", Toast.LENGTH_LONG).show();
         try {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         } catch (ActivityNotFoundException e) {
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("Alarme na hora exata")
                 .setMessage("Para o alarme tocar exatamente quando o tempo acabar, mesmo com o app fechado, "
-                        + "permita \"Alarmes e lembretes\" para o HP Silva. Sem isso o alarme ainda toca, "
+                        + "permita \"Alarmes e lembretes\" para o Cronômetro HPS. Sem isso o alarme ainda toca, "
                         + "mas pode atrasar alguns minutos com o celular em repouso.")
                 .setPositiveButton("Permitir", (d, w) -> {
                     try {
