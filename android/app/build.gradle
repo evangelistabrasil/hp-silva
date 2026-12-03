@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versão: o GitHub Actions passa VERSAO_CODIGO e VERSAO_NOME; no computador fica 1 / 1.0
+def versaoCodigo = (System.getenv('VERSAO_CODIGO') ?: '1').toInteger()
+def versaoNome = System.getenv('VERSAO_NOME') ?: '1.0'
+
+android {
+    namespace 'com.evangelistapsilva.hpsilva'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.evangelistapsilva.hpsilva'
+        minSdk 23
+        targetSdk 36
+        versionCode versaoCodigo
+        versionName versaoNome
+    }
+
+    // Chave de assinatura: vem dos segredos do GitHub (KEYSTORE_B64 e KEYSTORE_SENHA)
+    signingConfigs {
+        release {
+            def arquivo = System.getenv('KEYSTORE_ARQUIVO')
+            if (arquivo) {
+                storeFile file(arquivo)
+                storePassword System.getenv('KEYSTORE_SENHA')
+                keyAlias System.getenv('KEYSTORE_ALIAS') ?: 'hpsilva'
+                keyPassword System.getenv('KEYSTORE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_ARQUIVO')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

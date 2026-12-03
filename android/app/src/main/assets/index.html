@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HP Silva</title>
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(fonts/space-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+/* VOICE: preciso, calmo, de bancada — uma ferramenta que fica aberta o dia todo
+   IDEA: um timer de cozinha/painel de estúdio: um visor grande com botões de ajuste em cada casa
+   PICTURE: o próprio visor HH:MM:SS, enorme, com setas ▲▼ por unidade e barra de progresso
+   COLOUR and TYPE: visor em cores do usuário (padrão noite + laranja); Space Grotesk tabular + Inter
+   LAYOUT: título curto, visor no topo, controles logo abaixo, ajustes e aparência em dois painéis */
+:root{color-scheme:light dark;--bg:light-dark(#e9eef1,#0a1117);--ink:light-dark(#0e1a22,#e7eef2);--mut:light-dark(#4d5d68,#93a3ae);--card:light-dark(#ffffff,#121c24);--line:light-dark(#d3dbe0,#24323d);
+--t-bg:#0f1a24;--t-fg:#f2f6f8;--t-ac:#ff5a36;--size:150px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.android #fs,.android #keys{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 48px}
+h1{font:600 clamp(24px,3vw,32px)/1.05 "Space Grotesk",sans-serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+.stage{container-type:inline-size;background:var(--t-bg);color:var(--t-fg);border-radius:22px;padding:clamp(18px,3vw,36px) clamp(10px,3vw,36px) 26px;position:relative;box-shadow:0 18px 40px -22px rgba(0,0,0,.55);transition:background .3s}
+.stage:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:4vh 4vw}
+.status{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;opacity:.8;margin-bottom:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:8px;vertical-align:1px;opacity:.5}
+.running .dot{background:var(--t-ac);opacity:1;animation:pulse 1s infinite}
+.date{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.date div{background:color-mix(in srgb,var(--t-fg) 8%,transparent);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;line-height:1.2}
+.date small{font-size:13px;opacity:.65}
+.date b{font:600 clamp(16px,2.6cqw,24px)/1.2 "Space Grotesk",sans-serif;color:var(--t-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.date em{font-style:normal;font-size:13px;color:var(--t-ac)}
+@media(max-width:600px){.date{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.display{display:flex;justify-content:center;align-items:center;font:500 min(var(--size),17cqw)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;user-select:none}
+.grp{display:flex;flex-direction:column;align-items:center}
+.num{padding:.04em 0}
+.colon{opacity:.45;padding:0 .04em;margin-top:-.08em}
+.paused .colon{animation:blink 1s steps(1) infinite}
+.arr{all:unset;cursor:pointer;width:min(.9em,88px);height:max(36px,.28em);display:grid;place-items:center;border-radius:10px;color:var(--t-fg);opacity:.45;touch-action:manipulation}
+.arr:hover,.arr:focus-visible{opacity:1;background:color-mix(in srgb,var(--t-fg) 10%,transparent)}
+.arr:focus-visible{outline:2px solid var(--t-ac)}
+.arr svg{width:max(18px,.16em);height:max(18px,.16em)}
+.sign{color:var(--t-ac);width:0;overflow:visible;display:flex;justify-content:flex-end}
+.over .num,.over .colon{color:var(--t-ac)}
+.bar{height:8px;border-radius:8px;background:color-mix(in srgb,var(--t-fg) 14%,transparent);overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;width:100%;background:var(--t-ac);border-radius:8px;transition:width .25s linear}
+.done{animation:flash .9s 4}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.stage .btn{background:color-mix(in srgb,var(--t-fg) 12%,transparent);color:var(--t-fg);border-color:transparent}
+.stage .btn.pri{background:var(--t-ac);color:var(--t-bg);min-width:170px;font-weight:700}
+.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;touch-action:manipulation}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--t-ac);outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:default}
+.note{margin:14px auto 0;max-width:620px;text-align:center;font-size:14px;background:color-mix(in srgb,var(--t-ac) 20%,transparent);border-radius:10px;padding:10px 14px}
+#pipVid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
+.quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.quick .btn{min-height:44px;padding:0 14px;font-size:15px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.panel h2{font:600 19px/1.2 "Space Grotesk",sans-serif;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}
+label{font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:5px}
+input[type=number]{font:500 18px "Space Grotesk",sans-serif;width:82px;min-height:46px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets .btn{min-width:64px;padding:0 12px}
+.colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+input[type=color]{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:4px;cursor:pointer}
+.themes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.sw{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);cursor:pointer;position:relative;overflow:hidden;padding:0}
+.sw span{position:absolute;inset:auto 0 0 0;height:30%}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--t-ac);height:44px}
+.chk{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--t-ac)}
+.keys{color:var(--mut);font-size:14px;margin:18px 0 0}
+kbd{font:500 13px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--card)}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes blink{50%{opacity:.1}}
+@keyframes flash{50%{background:var(--t-ac);color:var(--t-bg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.stage{border-radius:16px}.ctrl .btn{flex:1 1 40%}.stage .btn.pri{min-width:0;flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HP Silva</h1>
+  <p class="sub">Use as setas em cada casa para ajustar o tempo a qualquer momento — inclusive com a contagem rodando.</p>
+
+  <section class="stage" id="stage" aria-label="Visor do cronômetro">
+    <div class="status"><span id="st"><span class="dot"></span><span id="stTxt">Pronto</span></span><span id="endAt"></span></div>
+    <div class="date" id="date" aria-label="Data de hoje">
+      <div><small>Dia</small><b id="dDia">--</b></div>
+      <div><small>Semana</small><b id="dSem">--</b><em id="dSemN"></em></div>
+      <div><small>Mês</small><b id="dMes">--</b></div>
+      <div><small>Ano</small><b id="dAno">----</b></div>
+    </div>
+    <div class="display" id="disp" role="timer" aria-live="off">
+      <span class="sign" id="sign"></span>
+      <div class="grp">
+        <button class="arr" data-d="3600" aria-label="Mais 1 hora"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="num" id="hh">00</span>
+        <button class="arr" data-d="-3600" aria-label="Menos 1 hora"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <span class="colon">:</span>
+      <div class="grp">
+        <button class="arr" data-d="60" aria-label="Mais 1 minuto"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="num" id="mm">05</span>
+        <button class="arr" data-d="-60" aria-label="Menos 1 minuto"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <span class="colon">:</span>
+      <div class="grp">
+        <button class="arr" data-d="1" aria-label="Mais 1 segundo"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="num" id="ss">00</span>
+        <button class="arr" data-d="-1" aria-label="Menos 1 segundo"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="ctrl">
+      <button class="btn pri" id="go">Iniciar</button>
+      <button class="btn" id="reset">Reiniciar</button>
+      <button class="btn" id="fs">Tela cheia</button>
+      <button class="btn" id="float">Janela flutuante</button>
+    </div>
+    <p class="note" id="floatNote" hidden></p>
+    <video id="pipVid" muted playsinline aria-hidden="true"></video>
+    <div class="quick">
+      <button class="btn" data-q="-60">−1 min</button>
+      <button class="btn" data-q="-10">−10 s</button>
+      <button class="btn" data-q="10">+10 s</button>
+      <button class="btn" data-q="60">+1 min</button>
+      <button class="btn" data-q="300">+5 min</button>
+    </div>
+  </section>
+
+  <div class="panels">
+    <section class="panel">
+      <h2>Tempo</h2>
+      <form class="row" id="setForm">
+        <label>Horas<input type="number" id="inH" min="0" max="99" value="0" inputmode="numeric"></label>
+        <label>Minutos<input type="number" id="inM" min="0" max="59" value="5" inputmode="numeric"></label>
+        <label>Segundos<input type="number" id="inS" min="0" max="59" value="0" inputmode="numeric"></label>
+        <button class="btn" type="submit">Definir</button>
+      </form>
+      <label style="margin-bottom:8px">Atalhos</label>
+      <div class="presets" id="presets"></div>
+      <label class="chk" style="margin-top:14px"><input type="checkbox" id="sound" checked> Alarme sonoro ao terminar</label>
+      <label class="chk"><input type="checkbox" id="over"> Continuar contando após zerar (tempo extra)</label>
+    </section>
+
+    <section class="panel">
+      <h2>Aparência</h2>
+      <div class="themes" id="themes"></div>
+      <div class="colors">
+        <label>Números<input type="color" id="cFg"></label>
+        <label>Fundo<input type="color" id="cBg"></label>
+        <label>Destaque<input type="color" id="cAc"></label>
+      </div>
+      <label class="chk desk" id="ontopRow" hidden><input type="checkbox" id="ontop"> Manter esta janela sempre por cima dos outros programas</label>
+      <label>Tamanho dos números: <span id="sizeVal"></span>
+        <input type="range" id="size" min="40" max="260" step="2">
+      </label>
+    </section>
+  </div>
+
+  <p class="keys" id="keys">Teclado: <kbd>Espaço</kbd> iniciar/pausar · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia · <kbd>J</kbd> modo mini (sempre por cima) · <kbd>↑</kbd><kbd>↓</kbd> ±1 minuto · <kbd>←</kbd><kbd>→</kbd> ±10 segundos. Suas cores, tamanho e último tempo ficam salvos neste navegador.</p>
+</div>
+
+<script>
+if (window.HPAndroid) {
+  window.hp = {
+    openMini: () => HPAndroid.openMini(), closeMini: () => {}, setOnTop: () => {},
+    sendState: s => HPAndroid.state(JSON.stringify(s)), cmd: () => {},
+    onCmd: fn => { window.__hpCmd = fn; }, onState: () => {}
+  };
+  document.documentElement.classList.add('android');
+}
+{
+const $ = id => document.getElementById(id);
+const MAX = (99*3600+59*60+59)*1000;
+const THEMES = [
+  ['Noite','#0f1a24','#f2f6f8','#ff5a36'],
+  ['Azul e amarelo','#0b1e4a','#ffd400','#4da3ff'],
+  ['Papel','#f4f1ea','#1b1b1b','#d6332a'],
+  ['Terminal','#0b0f0b','#7cf29a','#c7f464'],
+  ['Oceano','#0a2a43','#e6f4ff','#3fc1ff'],
+  ['Rosa','#2a0f22','#ffe3f1','#ff4fa3']
+];
+const PRESETS = [1,3,5,10,15,25,30,45,60];
+
+let cfg = {fg:'#f2f6f8',bg:'#0f1a24',ac:'#ff5a36',size:150,sound:true,over:false,total:300000};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('cronometro.cfg')||'{}')); } catch(e){}
+const save = () => { try { localStorage.setItem('cronometro.cfg', JSON.stringify(cfg)); } catch(e){} };
+
+let state = 'idle';          // idle | running | paused | done
+let total = cfg.total;       // duração de referência (para a barra)
+let remaining = cfg.total;   // ms restantes quando não está rodando
+let endAt = 0;               // timestamp do fim quando está rodando
+let lastShown = '';
+let audio = null, alarmTimer = null, wake = null;
+
+const stage = $('stage'), go = $('go');
+const pad = n => String(n).padStart(2,'0');
+const rem = () => state === 'running' ? endAt - Date.now() : remaining;
+
+function render(force){
+  let ms = rem(), neg = false, secs;
+  if (state === 'done') {
+    secs = cfg.over ? Math.floor((Date.now() - endAt)/1000) : 0;
+    neg = cfg.over && secs > 0;
+  } else secs = Math.max(0, Math.ceil(ms/1000));
+  const h = Math.floor(secs/3600), m = Math.floor(secs%3600/60), s = secs%60;
+  const txt = (neg?'-':'') + pad(h)+':'+pad(m)+':'+pad(s);
+  if (txt !== lastShown || force) {
+    lastShown = txt;
+    $('hh').textContent = pad(h); $('mm').textContent = pad(m); $('ss').textContent = pad(s);
+    $('sign').textContent = neg ? '−' : '';
+    stage.classList.toggle('over', neg);
+    document.title = state === 'idle' ? 'HP Silva' : (state === 'done' && !neg ? 'Tempo esgotado' : txt);
+  }
+  const p = state === 'done' ? 0 : total > 0 ? Math.max(0, Math.min(1, ms/total)) : 0;
+  $('bar').style.width = (p*100).toFixed(2) + '%';
+  floatRender(txt, neg, p);
+  if (typeof sendDesk === 'function') sendDesk(txt, neg, p);
+}
+
+// ===== Janela flutuante (fica por cima de todos os programas) =====
+// 1º tenta Document Picture-in-Picture (Chrome/Edge): janela com tempo + botões.
+// 2º alternativa: Picture-in-Picture de vídeo desenhado num canvas (só o tempo).
+let pipWin = null, pipCanvas = null, pipCtx = null;
+const vid = $('pipVid');
+
+function floatRender(txt, neg, p){
+  if (pipWin) {
+    const d = pipWin.document;
+    const t = d.getElementById('t'); if (!t) return;
+    t.textContent = txt.replace('-', '−');
+    t.className = neg ? 'over' : '';
+    d.getElementById('b').style.width = (p*100).toFixed(2) + '%';
+    d.getElementById('pp').textContent = {idle:'Iniciar', running:'Pausar', paused:'Continuar', done:'Parar'}[state];
+    for (const [k,v] of [['--t-bg',cfg.bg],['--t-fg',cfg.fg],['--t-ac',cfg.ac]]) d.body.style.setProperty(k, v);
+  }
+  if (pipCtx && document.pictureInPictureElement === vid) {
+    const c = pipCtx, W = pipCanvas.width, H = pipCanvas.height;
+    c.fillStyle = cfg.bg; c.fillRect(0,0,W,H);
+    c.fillStyle = neg ? cfg.ac : cfg.fg;
+    c.font = '600 112px "Space Grotesk", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt.replace('-', '−'), W/2, H/2 - 6);
+    c.globalAlpha = .18; c.fillStyle = cfg.fg; c.fillRect(24, H-22, W-48, 8);
+    c.globalAlpha = 1; c.fillStyle = cfg.ac; c.fillRect(24, H-22, (W-48)*p, 8);
+  }
+}
+
+async function openFloat(){
+  $('floatNote').hidden = true;
+  if (pipWin) { pipWin.close(); return; }
+  if (document.pictureInPictureElement) { try { await document.exitPictureInPicture(); } catch(e){} return; }
+  // Opção 1: Document PiP
+  if ('documentPictureInPicture' in window) {
+    try {
+      pipWin = await documentPictureInPicture.requestWindow({width: 340, height: 150});
+      const d = pipWin.document;
+      d.head.innerHTML = `<title>HP Silva</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap">
+      <style>*{box-sizing:border-box}html,body{margin:0;height:100%}
+      body{background:var(--t-bg);color:var(--t-fg);font-family:"Space Grotesk",sans-serif;display:flex;flex-direction:column;justify-content:center;padding:8px 12px;gap:6px}
+      #t{font-weight:600;font-size:min(23vw,58vh);line-height:1;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+      #t.over{color:var(--t-ac)}
+      .bar{height:6px;border-radius:6px;background:color-mix(in srgb,var(--t-fg) 15%,transparent);overflow:hidden}
+      #b{height:100%;background:var(--t-ac);border-radius:6px}
+      .r{display:flex;gap:6px;justify-content:center}
+      button{font:600 13px "Space Grotesk",sans-serif;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;background:color-mix(in srgb,var(--t-fg) 14%,transparent);color:var(--t-fg)}
+      #pp{background:var(--t-ac);color:var(--t-bg);min-width:84px}
+      @media(max-height:110px){.r{display:none}}</style>`;
+      d.body.innerHTML = `<div id="t">00:00:00</div><div class="bar"><div id="b"></div></div>
+        <div class="r"><button id="m1">−1 min</button><button id="pp">Iniciar</button><button id="p1">+1 min</button><button id="rs">Reiniciar</button></div>`;
+      d.getElementById('pp').onclick = () => go.click();
+      d.getElementById('m1').onclick = () => adjust(-60);
+      d.getElementById('p1').onclick = () => adjust(60);
+      d.getElementById('rs').onclick = reset;
+      d.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); go.click(); } });
+      pipWin.addEventListener('pagehide', () => { pipWin = null; $('float').textContent = 'Janela flutuante'; });
+      $('float').textContent = 'Fechar janela flutuante';
+      render(true);
+      return;
+    } catch(e) { pipWin = null; }
+  }
+  // Opção 2: vídeo PiP a partir de um canvas
+  try {
+    if (!pipCanvas) {
+      pipCanvas = document.createElement('canvas'); pipCanvas.width = 560; pipCanvas.height = 190;
+      pipCtx = pipCanvas.getContext('2d');
+      vid.srcObject = pipCanvas.captureStream(10);
+      vid.addEventListener('leavepictureinpicture', () => { $('float').textContent = 'Janela flutuante'; });
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.setActionHandler('play', () => { if (state !== 'running') go.click(); vid.play(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (state === 'running') go.click(); vid.play(); });
+      }
+    }
+    pipCtx.fillStyle = cfg.bg; pipCtx.fillRect(0,0,pipCanvas.width,pipCanvas.height);
+    await vid.play();
+    await vid.requestPictureInPicture();
+    $('float').textContent = 'Fechar janela flutuante';
+    render(true);
+  } catch(e) {
+    const n = $('floatNote');
+    n.textContent = 'O navegador bloqueou a janela flutuante nesta página. Baixe o arquivo do cronômetro e abra-o direto no Chrome ou no Edge — lá a janela flutuante funciona por cima de todos os programas.';
+    n.hidden = false;
+  }
+}
+$('float').addEventListener('click', () => window.hp ? hp.openMini() : openFloat());
+
+// ===== Integração com o app de Windows (Electron) =====
+let lastSent = '';
+function sendDesk(txt, neg, p){
+  if (!window.hp) return;
+  const s = {txt: txt.replace('-', '−'), neg, p: Math.round(p*1000)/1000, state,
+             label: {idle:'Iniciar', running:'Pausar', paused:'Continuar', done:'Parar'}[state],
+             bg: cfg.bg, fg: cfg.fg, ac: cfg.ac,
+             endAt: (state === 'running' || state === 'done') ? endAt : 0,
+             remaining: state === 'running' ? 0 : Math.round(rem()), total, over: !!cfg.over, sound: !!cfg.sound};
+  const k = JSON.stringify(s);
+  if (k !== lastSent) { lastSent = k; hp.sendState(s); }
+}
+if (window.hp) {
+  hp.onCmd(c => {
+    if (c === 'toggle') go.click();
+    else if (c === 'reset') reset();
+    else if (c === 'sync') { lastSent = ''; render(true); }
+    else if (/^-?\d+$/.test(c)) adjust(+c);
+  });
+  window.__hpApply = n => {
+    stopAlarm(); clearInterval(alarmTimer);
+    state = n.state; total = n.total;
+    if (state === 'running' || state === 'done') endAt = n.endAt; 
+    if (state !== 'running') remaining = n.remaining;
+    if (state === 'done') { remaining = 0; window.__hpQuiet = false; }
+    lastSent = ''; setStatus(); render(true);
+  };
+  if (!window.HPAndroid) $('ontopRow').hidden = false;
+  $('ontop').checked = !!cfg.ontop;
+  hp.setOnTop(!!cfg.ontop);
+  $('ontop').addEventListener('change', e => { cfg.ontop = e.target.checked; hp.setOnTop(cfg.ontop); save(); });
+  $('float').textContent = 'Modo mini';
+}
+
+function setStatus(){
+  const labels = {idle:'Pronto', running:'Em andamento', paused:'Pausado', done:'Tempo esgotado'};
+  $('stTxt').textContent = labels[state];
+  stage.classList.toggle('running', state === 'running');
+  stage.classList.toggle('paused', state === 'paused');
+  go.textContent = {idle:'Iniciar', running:'Pausar', paused:'Continuar', done:'Parar alarme'}[state];
+  go.disabled = state === 'idle' && remaining <= 0;
+  if (state === 'running') {
+    const d = new Date(endAt);
+    $('endAt').textContent = 'Termina às ' + pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  } else $('endAt').textContent = '';
+}
+
+// Data de hoje: dia, dia da semana (+ nº da semana ISO), mês e ano
+let lastDate = '';
+function weekNum(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+}
+function renderDate(){
+  const d = new Date(), key = d.toDateString();
+  if (key === lastDate) return;
+  lastDate = key;
+  const sem = d.toLocaleDateString('pt-BR', {weekday:'long'});
+  const mes = d.toLocaleDateString('pt-BR', {month:'long'});
+  $('dDia').textContent = pad(d.getDate());
+  $('dSem').textContent = sem.charAt(0).toUpperCase() + sem.slice(1);
+  $('dSemN').textContent = 'Semana ' + weekNum(d) + ' do ano';
+  $('dMes').textContent = mes.charAt(0).toUpperCase() + mes.slice(1);
+  $('dAno').textContent = d.getFullYear();
+}
+
+function tick(){
+  renderDate();
+  if (state === 'running' && endAt - Date.now() <= 0) finish();
+  render();
+}
+
+function start(){
+  if (remaining <= 0) return;
+  unlockAudio();
+  endAt = Date.now() + remaining;
+  state = 'running';
+  keepAwake(true);
+  setStatus(); render(true);
+}
+function pause(){
+  remaining = Math.max(0, endAt - Date.now());
+  state = 'paused';
+  keepAwake(false);
+  setStatus(); render(true);
+}
+function finish(){
+  remaining = 0; state = 'done';
+  stage.classList.remove('done'); void stage.offsetWidth; stage.classList.add('done');
+  if (cfg.sound && !window.__hpQuiet) alarm();
+  window.__hpQuiet = false;
+  if (!cfg.over) keepAwake(false);
+  setStatus(); render(true);
+}
+function stopAlarm(){ clearInterval(alarmTimer); alarmTimer = null; stage.classList.remove('done'); }
+function reset(){
+  stopAlarm(); keepAwake(false);
+  state = 'idle'; remaining = total;
+  setStatus(); render(true);
+}
+function setTime(ms){
+  stopAlarm();
+  ms = Math.max(0, Math.min(MAX, ms));
+  if (state === 'running') { endAt = Date.now() + ms; }
+  else { remaining = ms; if (state === 'done') { state = 'idle'; keepAwake(false); } }
+  total = ms; cfg.total = ms; save();
+  setStatus(); render(true);
+}
+
+// Ajuste relativo: funciona em qualquer estado, inclusive rodando
+function adjust(sec){
+  const d = sec*1000;
+  if (state === 'done') {
+    if (d <= 0) return;
+    stopAlarm(); state = 'idle'; remaining = d; total = d;
+    setStatus(); render(true); return;
+  }
+  const cur = rem();
+  let next = Math.max(0, Math.min(MAX, cur + d));
+  // Mantém os segundos "visuais" alinhados ao ajustar rodando
+  if (state === 'running') endAt = Date.now() + next; else remaining = next;
+  total = Math.max(next, Math.min(MAX, total + d));
+  if (state === 'idle') { total = next; cfg.total = next; save(); }
+  if (state === 'running' && next <= 0) finish();
+  setStatus(); render(true);
+}
+
+// Botões com repetição ao segurar
+function holdRepeat(el, fn){
+  let t1, t2;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); fn();
+    t1 = setTimeout(() => { t2 = setInterval(fn, 90); }, 420);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => el.addEventListener(ev, stop));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(); } });
+}
+document.querySelectorAll('.arr').forEach(b => holdRepeat(b, () => adjust(+b.dataset.d)));
+document.querySelectorAll('[data-q]').forEach(b => holdRepeat(b, () => adjust(+b.dataset.q)));
+
+// Som (Web Audio, sem arquivos externos)
+function unlockAudio(){
+  try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch(e){}
+}
+function beep(f, at, dur){
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.35, at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(audio.destination); o.start(at); o.stop(at + dur + 0.05);
+}
+function alarm(){
+  if (!audio) return;
+  let n = 0;
+  const ring = () => {
+    try { const t = audio.currentTime; beep(880,t,.18); beep(880,t+.25,.18); beep(1175,t+.5,.3); } catch(e){}
+    if (++n >= 6) { clearInterval(alarmTimer); alarmTimer = null; }
+  };
+  ring(); alarmTimer = setInterval(ring, 1400);
+}
+async function keepAwake(on){
+  try {
+    if (on && 'wakeLock' in navigator && !wake) wake = await navigator.wakeLock.request('screen');
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch(e){ wake = null; }
+}
+
+go.addEventListener('click', () => {
+  if (state === 'running') pause();
+  else if (state === 'done') reset();
+  else start();
+});
+$('reset').addEventListener('click', reset);
+function toggleFs(){
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else stage.requestFullscreen().catch(()=>{});
+  } catch(e){}
+}
+$('fs').addEventListener('click', toggleFs);
+document.addEventListener('fullscreenchange', () => { $('fs').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
+
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => Math.max(0, parseInt($(id).value,10) || 0);
+  setTime((v('inH')*3600 + Math.min(59,v('inM'))*60 + Math.min(59,v('inS')))*1000);
+});
+$('presets').innerHTML = PRESETS.map(m => `<button class="btn" type="button" data-p="${m}">${m < 60 ? m+' min' : (m/60)+' h'}</button>`).join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) setTime(+b.dataset.p*60000); });
+
+// Aparência
+function applyLook(){
+  const r = document.documentElement.style;
+  r.setProperty('--t-fg', cfg.fg); r.setProperty('--t-bg', cfg.bg); r.setProperty('--t-ac', cfg.ac);
+  r.setProperty('--size', cfg.size + 'px');
+  $('cFg').value = cfg.fg; $('cBg').value = cfg.bg; $('cAc').value = cfg.ac;
+  $('size').value = cfg.size; $('sizeVal').textContent = cfg.size + ' px';
+  document.querySelectorAll('.sw').forEach(s => s.setAttribute('aria-pressed', String(s.dataset.k === [cfg.bg,cfg.fg,cfg.ac].join())));
+  save();
+}
+$('themes').innerHTML = THEMES.map(([n,bg,fg,ac]) =>
+  `<button class="sw" type="button" title="${n}" aria-label="Tema ${n}" data-k="${bg},${fg},${ac}" style="background:${bg}"><span style="background:${ac}"></span><b style="position:absolute;inset:8px 0 auto;font:700 15px Space Grotesk,sans-serif;color:${fg}">12</b></button>`).join('');
+$('themes').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; [cfg.bg,cfg.fg,cfg.ac] = b.dataset.k.split(','); applyLook(); });
+[['cFg','fg'],['cBg','bg'],['cAc','ac']].forEach(([id,k]) => $(id).addEventListener('input', e => { cfg[k] = e.target.value; applyLook(); }));
+$('size').addEventListener('input', e => { cfg.size = +e.target.value; applyLook(); });
+$('sound').checked = cfg.sound; $('over').checked = cfg.over;
+$('sound').addEventListener('change', e => { cfg.sound = e.target.checked; if (cfg.sound) unlockAudio(); else stopAlarm(); save(); });
+$('over').addEventListener('change', e => { cfg.over = e.target.checked; save(); render(true); });
+
+// Teclado
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, button') && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.target.matches('input')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); go.click(); }
+  else if (k === 'r') reset();
+  else if (k === 'f') toggleFs();
+  else if (k === 'j') $('float').click();
+  else if (k === 'arrowup') { e.preventDefault(); adjust(60); }
+  else if (k === 'arrowdown') { e.preventDefault(); adjust(-60); }
+  else if (k === 'arrowright') adjust(10);
+  else if (k === 'arrowleft') adjust(-10);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (state === 'running') keepAwake(true); } });
+
+// Preenche os campos com o último tempo usado
+const t0 = Math.round(cfg.total/1000);
+$('inH').value = Math.floor(t0/3600); $('inM').value = Math.floor(t0%3600/60); $('inS').value = t0%60;
+
+applyLook(); setStatus(); renderDate(); render(true);
+setInterval(tick, 100);
+}
+</script>
+</body>
+</html>
