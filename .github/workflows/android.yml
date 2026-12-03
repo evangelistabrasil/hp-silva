@@ -71,6 +71,18 @@ jobs:
           path: android/HP-Silva-playstore.aab
           if-no-files-found: ignore
 
+      # Deixa o .aab no ramo "loja" para enviar à Play Store (só a versão assinada)
+      - name: Publicar o .aab no ramo loja
+        if: env.KEYSTORE_B64 != '' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          D=$(mktemp -d); mkdir -p "$D/loja"; cp HP-Silva-playstore.aab "$D/loja/"
+          cd "$D" && git init -q -b loja && git add -f loja
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "HP-Silva-playstore.aab versão $VERSAO_NOME"
+          git push -f -q "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" loja
+          echo "Enviado para o ramo loja"
+
       - name: Release
         if: github.ref_type == 'tag'
         env:
